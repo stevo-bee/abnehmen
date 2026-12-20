@@ -112,6 +112,12 @@ tr.top td{background:light-dark(#fff3c4,#4a3d1c)}
 details summary{cursor:pointer;font-weight:600;font-size:19px;min-height:44px;display:flex;align-items:center}
 .plist{display:grid;gap:8px;margin-top:10px}.plist div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 .plist button{margin:0;min-height:38px;padding:6px 12px;font-size:15px}
+.mygoal{margin-top:14px;background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:12px 14px}
+.mygoal p{margin:0 0 8px;font-weight:600}
+.mygoal .gbar{height:22px;border-radius:99px;border:3px solid var(--ink);background:light-dark(#f3ecff,#1c1433);overflow:hidden}
+.mygoal .gbar i{display:block;height:100%;border-radius:99px;background:repeating-linear-gradient(-45deg,var(--coral) 0 12px,#ff8a8a 12px 24px);transition:width 1s cubic-bezier(.3,1.4,.5,1)}
+.mygoal .ends{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mut);margin-top:4px}
+#goalForm{margin-top:6px}#goalForm button{margin:0}
 .hide{display:none!important}
 .status{padding:12px 18px;background:var(--lilac);color:#2b1d4e;font-weight:800}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}
@@ -169,6 +175,14 @@ details summary{cursor:pointer;font-weight:600;font-size:19px;min-height:44px;di
     <div class="box me hide" id="entry">
       <h2 id="eintragen">Hallo <span id="meName"></span></h2>
       <div class="badges" id="myBadges"></div>
+      <div class="mygoal" id="myGoal">
+        <div id="goalView"></div>
+        <form id="goalForm" class="row">
+          <div><label for="gKg">Wunschgewicht in kg (optional, nur für dich sichtbar)</label><input type="number" id="gKg" step="0.1" min="30" max="300" inputmode="decimal"></div>
+          <div style="flex:0 0 auto"><button type="submit" id="gBtn" class="ghost">Ziel speichern</button></div>
+        </form>
+        <p class="msg" id="gMsg"></p>
+      </div>
       <form id="entryForm">
         <div class="row">
           <div><label for="eWeek">Woche</label><select id="eWeek"></select></div>
@@ -372,7 +386,8 @@ function meView(){
   $("remind").classList.toggle("hide",!need);
   if(need)$("remindText").textContent=`${me.name}, du hast ${cw===0?"dein Startgewicht":"für Woche "+cw+" ("+fmtD(weekDate(cw))+")"} noch nicht eingetragen.`;
   if(!me)return;
-  $("meName").textContent=me.name;$("eHide").checked=!!me.hide;
+  $("meName").textContent=me.name;
+  goalView();$("eHide").checked=!!me.hide;
   const sel=$("eWeek"),prev=sel.value,mx=Math.min(cfg.weeks,Math.max(0,cw));
   const fw=Math.min(mx,...Object.keys(me.kg||{}).map(Number).filter(Number.isFinite),mx);
   const opts=[];for(let w=mx;w>=fw;w--)opts.push(`<option value="${w}">${w===0?"Start":"Woche "+w} · ${fmtD(weekDate(w))}</option>`);
@@ -389,6 +404,18 @@ function meView(){
   for(const[d,v]of Object.entries(me.daily||{}))items.push({d:pDate(d),h:`<div style="opacity:.75"><span>${esc(fmtD(pDate(d)))} · zwischendurch</span><span>${esc(kgf(v))}</span></div>`});
   items.sort((a,b)=>b.d-a.d||(a.h.includes("zwischendurch")?1:-1));
   $("hist").innerHTML=items.slice(0,40).map(i=>i.h).join("");
+}
+function goalView(){
+  const kg=me.kg||{},ks=Object.keys(kg).map(Number).sort((a,b)=>a-b),goal=me.goal!=null?+me.goal:null;
+  if(document.activeElement!==$("gKg"))$("gKg").value=goal??"";
+  if(goal==null||!ks.length){$("goalView").innerHTML=`<p>🎯 Trag dein Wunschgewicht ein und sieh, wie nah du dran bist.</p>`;return}
+  const start=+kg[ks[0]];let cur=+kg[ks.at(-1)],curD=weekDate(ks.at(-1));
+  for(const[d,v]of Object.entries(me.daily||{}))if(pDate(d)>curD){curD=pDate(d);cur=+v}
+  const span=start-goal,done=start-cur,left=cur-goal;
+  let txt,frac;
+  if(span<=0){frac=cur<=goal?1:0;txt=cur<=goal?"🎉 Du bist bei deinem Wunschgewicht!":`Noch ${kgf(left)} bis ${kgf(goal)}.`}
+  else{frac=Math.max(0,Math.min(1,done/span));txt=left<=0?`🎉 Geschafft! Du hast dein Wunschgewicht von ${kgf(goal)} erreicht.`:`🎯 Noch <b>${esc(kgf(left))}</b> bis ${esc(kgf(goal))}. Du hast ${Math.round(frac*100)} % des Weges geschafft.`}
+  $("goalView").innerHTML=`<p>${left<=0?esc(txt):txt}</p><div class="gbar" role="progressbar" aria-label="Weg zum Wunschgewicht" aria-valuenow="${Math.round(frac*100)}"><i style="width:${(frac*100).toFixed(1)}%"></i></div><div class="ends"><span>Start ${esc(kgf(start))}</span><span>Jetzt ${esc(kgf(cur))}</span><span>🏁 ${esc(kgf(goal))}</span></div>`;
 }
 function renderAll(){header();board();renderPosts();meView()}
 
@@ -444,6 +471,12 @@ $("dailyForm").addEventListener("submit",async e=>{e.preventDefault();
   busy("dBtn","dMsg",1);
   try{me=await rpc("wl_daily_save",{p_name:auth.name,p_pin:auth.pin,p_day:day,p_kg:kg});$("dKg").value="";$("dMsg").textContent=kg?"Zwischenwert gespeichert.":"Zwischenwert gelöscht.";meView()}
   catch(err){$("dMsg").textContent=err.message}finally{$("dBtn").disabled=false}});
+$("goalForm").addEventListener("submit",async e=>{e.preventDefault();
+  const raw=$("gKg").value.trim(),g=num(raw);
+  if(raw&&!g){$("gMsg").textContent="Bitte ein Wunschgewicht zwischen 30 und 300 kg angeben.";return}
+  busy("gBtn","gMsg",1);
+  try{me=await rpc("wl_set_goal",{p_name:auth.name,p_pin:auth.pin,p_goal:g});document.activeElement?.blur();$("gMsg").textContent=g?"Ziel gespeichert.":"Ziel gelöscht.";meView()}
+  catch(err){$("gMsg").textContent=err.message}finally{$("gBtn").disabled=false}});
 $("eHide").addEventListener("change",async()=>{try{me=await rpc("wl_set_hide",{p_name:auth.name,p_pin:auth.pin,p_hide:$("eHide").checked});await load()}catch(err){$("eMsg").textContent=err.message}});
 $("postForm").addEventListener("submit",async e=>{e.preventDefault();const body=$("pBody").value.trim();if(!body)return;busy("pBtn","pMsg",1);
   try{await rpc("wl_post",{p_name:auth.name,p_pin:auth.pin,p_body:body});$("pBody").value="";$("pMsg").textContent="";await load()}catch(err){$("pMsg").textContent=err.message}finally{$("pBtn").disabled=false}});
