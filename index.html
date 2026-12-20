@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemeinsam leichter</title>
+<meta name="description" content="Gemeinsam abnehmen: wöchentlich wiegen, Punkte sammeln, Rangliste.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eef5f1);--mut:light-dark(#555,#a6b8ae);--em:#00a86b;--emd:light-dark(#00804f,#3fd39b);--pk:light-dark(#ffd6e0,#3a1d26);--pki:light-dark(#5a1427,#ffd6e0);--line:light-dark(#e3e3e3,#1d3a2d);--card:light-dark(#f6f6f4,#0a2117);--red:light-dark(#c42350,#ff7a9c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{background:var(--em);color:#04140d}
+header .wrap{padding-block:24px 20px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:800}
+.sub{font-size:17px;margin:6px 0 0}
+.wk{font-weight:800;font-size:clamp(28px,5vw,44px);line-height:1}.wk small{display:block;font-size:14px;font-weight:600}
+.goal{background:#04140d;color:#eef5f1}
+.goal .wrap{padding-block:14px;display:grid;gap:8px}
+.goal .bar{height:16px;border-radius:8px;background:#1d3a2d;overflow:hidden}
+.goal .bar i{display:block;height:100%;background:var(--em);width:0;transition:width .6s}
+.goal p{margin:0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+.goal b{font-size:20px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-template-areas:"me board" "side board";grid-template-rows:auto 1fr;column-gap:22px;padding-block:22px}
+#sMe{grid-area:me}#sBoard{grid-area:board}#sSide{grid-area:side}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"me" "board" "side";grid-template-rows:auto}#sBoard{margin-bottom:22px}}
+h2{font-size:22px;line-height:1.15;margin:0 0 12px}
+.box{background:var(--card);border-radius:14px;padding:18px;margin-bottom:18px}
+.me{background:var(--pk);color:var(--pki)}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
+input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:2px solid currentColor;border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px}
+.chk input{width:22px;height:22px;accent-color:var(--em);flex:none}
+button{font:inherit;font-weight:800;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:#04140d;color:#fff;cursor:pointer;margin-top:14px}
+.me button{background:var(--pki);color:var(--pk)}
+button.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+button.link{background:none;color:inherit;text-decoration:underline;padding:0 4px;min-height:32px;font-weight:600;margin:0}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 130px}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}.me .note{color:inherit;opacity:.85}
+.msg{font-weight:600;margin:10px 0 0;min-height:1.2em}
+.tabs{display:flex;gap:6px;margin-bottom:6px}.tabs button{margin:0;flex:1;background:transparent;color:inherit;border:2px solid currentColor}.tabs button[aria-pressed=true]{background:var(--pki);color:var(--pk)}
+.remind{background:#ffe08a;color:#3a2a00;padding:12px 18px;font-weight:600}
+.remind .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:10px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:end;white-space:nowrap}
+.rank{font-weight:800;font-size:20px;width:2em}
+tr.top td{background:color-mix(in srgb,var(--em) 14%,transparent)}
+.down{color:var(--emd);font-weight:800}.up{color:var(--red);font-weight:800}
+.badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.badge{font-size:12px;line-height:1.3;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--em) 18%,transparent);white-space:nowrap}
+.me .badge{background:color-mix(in srgb,var(--pki) 14%,transparent)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.big div{border-top:4px solid var(--em);padding-top:8px}
+.big b{display:block;font-size:26px;line-height:1.15}
+.big span{font-size:14px;color:var(--mut)}
+.seg{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}.seg button{margin:0;background:transparent;color:var(--ink);border:2px solid var(--ink);padding:6px 14px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#chart{width:100%;height:300px;display:block;margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.hist{display:grid;gap:4px;margin-top:12px;font-size:15px}
+.hist div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent);padding:3px 0}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;margin-top:14px}
+.cnt .ctl{display:flex;align-items:center;gap:6px}
+.cnt .ctl button{margin:0;width:44px;padding:0;font-size:20px}
+.cnt output{min-width:2ch;text-align:center;font-weight:800;font-size:18px}
+.cnt small{display:block;font-size:13px;opacity:.85}
+.posts{display:grid;gap:10px;margin-top:12px}
+.post{background:var(--card);border-radius:12px;padding:12px 14px}
+.post header{all:unset;display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut)}
+.post p{margin:4px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.reacts{display:flex;flex-wrap:wrap;gap:6px}
+.reacts button{margin:0;min-height:36px;padding:4px 10px;border-radius:99px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.reacts button.on{border-color:var(--em);background:color-mix(in srgb,var(--em) 18%,var(--bg))}
+details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.plist{display:grid;gap:8px;margin-top:10px}.plist div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.plist button{margin:0;min-height:38px;padding:6px 12px}
+.hide{display:none!important}
+.status{padding:12px 18px;background:var(--pk);color:var(--pki);font-weight:600}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 3px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1 id="gname">Gemeinsam leichter</h1><p class="sub" id="gsub">Wöchentlich wiegen, gemeinsam vergleichen.</p></div>
+  <div class="wk" id="wk"></div>
+</div></header>
+<div class="goal"><div class="wrap">
+  <p><span>Gruppenziel</span><span><b id="goalNow">0 kg</b> von <span id="goalOf">30 kg</span> gemeinsam geschafft</span></p>
+  <div class="bar" role="progressbar" aria-label="Gruppenziel" id="goalBar"><i id="goalFill"></i></div>
+</div></div>
+<div class="remind hide" id="remind"><div class="wrap"><span id="remindText"></span><a href="#eintragen" style="color:inherit">Jetzt eintragen</a></div></div>
+<div class="status hide" id="status"></div>
+<main><div class="wrap grid">
+  <section id="sMe">
+    <div class="box me hide" id="auth">
+      <div class="tabs" role="group" aria-label="Anmeldung"><button type="button" id="tJoin" aria-pressed="true">Neu dabei</button><button type="button" id="tLogin" aria-pressed="false">Anmelden</button></div>
+      <form id="joinForm">
+        <p class="note">Einmal mit Namen, einer selbst gewählten PIN und deinem Startgewicht anmelden. Mit Name und PIN kommst du auch von anderen Geräten rein. Wer später einsteigt, startet in der laufenden Woche. <span id="seats"></span></p>
+        <label for="jName">Dein Name</label><input type="text" id="jName" maxlength="30" required autocomplete="nickname">
+        <div class="row">
+          <div><label for="jPin">PIN (4 bis 8 Ziffern)</label><input type="password" id="jPin" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="new-password"></div>
+          <div><label for="jKg">Startgewicht (kg)</label><input type="number" id="jKg" step="0.1" min="30" max="300" inputmode="decimal" required></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="jHide" checked> Mein Gewicht in kg nur mir zeigen, die anderen sehen nur Prozente</label>
+        <button type="submit" id="jBtn">Mitmachen</button><p class="msg" id="jMsg"></p>
+      </form>
+      <form id="loginForm" class="hide">
+        <label for="lName">Name</label><input type="text" id="lName" maxlength="30" required autocomplete="username">
+        <label for="lPin">PIN</label><input type="password" id="lPin" inputmode="numeric" required autocomplete="current-password">
+        <button type="submit" id="lBtn">Anmelden</button><p class="msg" id="lMsg"></p>
+        <p class="note">PIN vergessen? Der Admin der Gruppe kann sie zurücksetzen.</p>
+      </form>
+    </div>
+    <div class="box me hide" id="entry">
+      <h2 id="eintragen">Hallo <span id="meName"></span></h2>
+      <div class="badges" id="myBadges"></div>
+      <form id="entryForm">
+        <div class="row">
+          <div><label for="eWeek">Woche</label><select id="eWeek"></select></div>
+          <div><label for="eKg">Gewicht (kg)</label><input type="number" id="eKg" step="0.1" min="30" max="300" inputmode="decimal"></div>
+        </div>
+        <p class="note" id="weekHint"></p>
+        <div class="cnt" id="cnt"></div>
+        <button type="submit" id="eBtn">Speichern</button><p class="msg" id="eMsg"></p>
+      </form>
+      <div class="hist" id="hist"></div>
+      <form id="dailyForm" style="margin-top:18px">
+        <h3 style="margin:0">Zwischendurch wiegen</h3>
+        <p class="note">Freiwillig, an jedem Tag. Nur für dich sichtbar und zählt nicht für die Rangliste. Pflicht ist der Wiegetag am <span class="wdName">Sonntag</span>.</p>
+        <div class="row">
+          <div><label for="dDay">Datum</label><input type="date" id="dDay"></div>
+          <div><label for="dKg">Gewicht (kg)</label><input type="number" id="dKg" step="0.1" min="30" max="300" inputmode="decimal"></div>
+        </div>
+        <button type="submit" id="dBtn" class="ghost">Zwischenwert speichern</button><p class="msg" id="dMsg"></p>
+      </form>
+      <label class="chk"><input type="checkbox" id="eHide"> Mein Gewicht in kg nur mir zeigen</label>
+      <p class="note">Deine kg sehen nur du und, falls du das Häkchen weglässt, die anderen. Prozente und Punkte sehen alle.</p>
+      <button type="button" class="link" id="logout">Abmelden</button>
+    </div>
+  </section>
+  <section id="sSide">
+    <div class="box">
+      <h2>Pinnwand</h2>
+      <form id="postForm" class="hide">
+        <label for="pBody" class="hide">Nachricht</label>
+        <textarea id="pBody" maxlength="500" placeholder="Anfeuern, aufziehen, Rezepte teilen …"></textarea>
+        <button type="submit" id="pBtn">Posten</button><p class="msg" id="pMsg"></p>
+      </form>
+      <p class="note" id="postHint">Zum Schreiben bitte anmelden.</p>
+      <div class="posts" id="posts"></div>
+    </div>
+    <details class="box" id="admin">
+      <summary>Gruppe verwalten (Admin)</summary>
+      <p class="note" id="adminHint">Nur mit Admin-PIN. Beim allerersten Speichern wird die eingegebene PIN zur Admin-PIN.</p>
+      <form id="setForm">
+        <label for="aPin">Admin-PIN</label><input type="password" id="aPin" inputmode="numeric" autocomplete="off">
+        <label for="sName">Name der Gruppe</label><input type="text" id="sName" maxlength="40">
+        <div class="row">
+          <div><label for="sStart">Erster Wiegetag</label><input type="date" id="sStart"></div>
+          <div><label for="sWeeks">Wochen</label><input type="number" id="sWeeks" min="1" max="52"></div>
+          <div><label for="sGoal">Gruppenziel (kg)</label><input type="number" id="sGoal" min="1" step="0.5"></div>
+        </div>
+        <div class="row">
+          <div><label for="sPs">Punkte Sport</label><input type="number" id="sPs"></div>
+          <div><label for="sPwa">Punkte Wassertag</label><input type="number" id="sPwa"></div>
+          <div><label for="sPst">Punkte Schrittetag</label><input type="number" id="sPst"></div>
+        </div>
+        <div class="row">
+          <div><label for="sPn">Punkte Naschtag</label><input type="number" id="sPn"></div>
+          <div><label for="sPc">Punkte Cheat-Day</label><input type="number" id="sPc"></div>
+          <div><label for="sPwin">Punkte Wochensieg</label><input type="number" id="sPwin"></div>
+        </div>
+        <button type="submit" class="ghost">Einstellungen speichern</button><p class="msg" id="sMsg"></p>
+      </form>
+      <h3>Teilnehmer</h3>
+      <div class="plist" id="plist"></div>
+      <p class="msg" id="aMsg"></p>
+    </details>
+  </section>
+  <section id="sBoard">
+    <h2>Rangliste</h2>
+    <div class="big" id="big"></div>
+    <div class="seg" role="group" aria-label="Sortieren nach"><button type="button" id="byPct" aria-pressed="true">Nach Prozent</button><button type="button" id="byPts" aria-pressed="false">Nach Punkten</button></div>
+    <table><thead><tr><th>#</th><th>Name</th><th class="n">Woche</th><th class="n">Gesamt</th><th class="n">Punkte</th></tr></thead><tbody id="board"><tr><td colspan="5">Lädt …</td></tr></tbody></table>
+    <p class="note" id="missing"></p>
+    <h2 style="margin-top:26px">Verlauf seit Start</h2>
+    <svg id="chart" role="img" aria-label="Prozentuale Veränderung seit Start je Person und Woche"></svg>
+    <div class="legend" id="legend"></div>
+    <p class="note">Prozent = (aktuelles Gewicht ÷ Startgewicht − 1) × 100. „Woche“ vergleicht mit dem Eintrag der Vorwoche. 👑 = Wochensieger (größter prozentualer Verlust zur Vorwoche).</p>
+    <p class="note" id="ptsNote"></p>
+  </section>
+</div></main>
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const CFG=window.WL_CONFIG||{};
+const DEF={name:"Gemeinsam leichter",start:"2027-01-10",weeks:13,ps:2,pn:-1,pc:-3,pwa:1,pst:1,pwin:5,goal:30,maxp:10};
+const COLORS=["#00a86b","#d2335c","#2f6fdf","#e08a00","#7b4bd6","#0f8f9c","#8a5a2b","#c2389e"];
+const KINDS=[["s","Sport","mind. 30 Minuten","ps",14],["wa","Wasserziel-Tage","2 Liter oder mehr","pwa",7],["st","Schrittziel-Tage","10.000 Schritte oder mehr","pst",7],["n","Naschtage","Süßes, Chips & Co.","pn",7],["c","Cheat-Days","alles erlaubt","pc",7]];
+const EMOJIS=["👏","💪","🔥","😂","🍫","❤️"];
+let cfg={...DEF},people=[],posts=[],lost=0,me=null,auth=null,sortBy="pct",draft={};
+const store={get(){try{return JSON.parse(localStorage.getItem("wl_auth")||"null")}catch{return null}},set(v){try{v?localStorage.setItem("wl_auth",JSON.stringify(v)):localStorage.removeItem("wl_auth")}catch{}}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pDate=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+const fmtD=d=>d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+const pct=v=>(v>0?"+":v<0?"−":"±")+Math.abs(v).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" %";
+const kgf=v=>Number(v).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" kg";
+const sg=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
+const weekDate=w=>{const d=pDate(cfg.start);d.setDate(d.getDate()+7*w);return d};
+const isoLocal=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today=()=>{const t=new Date();t.setHours(0,0,0,0);return t};
+function curWeek(){const days=Math.round((today()-pDate(cfg.start))/864e5);return days<0?-1:Math.min(cfg.weeks,Math.floor(days/7))}
+function status(t){$("status").textContent=t||"";$("status").classList.toggle("hide",!t)}
+
+async function rpc(fn,args={}){
+  const h={"Content-Type":"application/json",apikey:CFG.key};
+  if(/^eyJ/.test(CFG.key))h.Authorization="Bearer "+CFG.key;
+  const r=await fetch(String(CFG.url).replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(args)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
+  if(!r.ok)throw new Error(j?.message||("Fehler "+r.status));
+  return j;
+}
+
+// ---------- calculations ----------
+function ent(p){const m={};for(const e of p.entries||[])m[e.w]=e;return m}
+function winners(){ // week -> [ids]
+  const res={};
+  for(let w=1;w<=cfg.weeks;w++){
+    let best=0,ids=[];
+    for(const p of people){const m=ent(p);const a=m[w-1]?.rel,b=m[w]?.rel;if(a>0&&b>0){const ch=b/a-1;if(ch<best-1e-9){best=ch;ids=[p.id]}else if(ch<0&&Math.abs(ch-best)<1e-9)ids.push(p.id)}}
+    if(ids.length)res[w]=ids;
+  }
+  return res;
+}
+function stats(p,win){
+  const m=ent(p);const ws=Object.keys(m).map(Number).filter(w=>m[w].rel>0).sort((a,b)=>a-b);
+  const last=ws.at(-1);const total=ws.length>1?(m[last].rel-1)*100:null;
+  const week=last>0&&m[last-1]?.rel>0?(m[last].rel/m[last-1].rel-1)*100:null;
+  let pts=0;for(const w in m){const e=m[w];for(const[k,, ,pk]of KINDS)pts+=(+e[k]||0)*(+cfg[pk]||0)}
+  const wins=Object.values(win).filter(a=>a.includes(p.id)).length;pts+=wins*(+cfg.pwin||0);
+  return{m,ws,last,total,week,pts,wins};
+}
+function badges(p,s){
+  const b=[],m=s.m,sum=k=>Object.values(m).reduce((a,e)=>a+(+e[k]||0),0);
+  if(s.wins)b.push(`👑 ${s.wins}× Wochensieger`);
+  const t=s.total;if(t!=null){if(t<=-10)b.push("🏆 −10 %");else if(t<=-5)b.push("🥇 −5 %");else if(t<=-3)b.push("🥈 −3 %");else if(t<=-1)b.push("🌱 −1 %")}
+  let run=0,best=0;for(let w=1;w<=cfg.weeks;w++){if(m[w]&&!(+m[w].c)){run++;best=Math.max(best,run)}else run=0}
+  if(best>=4)b.push(`🛡️ ${best} Wochen ohne Cheat-Day`);
+  if(sum("s")>=10)b.push("🏃 Sportskanone");
+  if(sum("wa")>=20)b.push("💧 Wasserratte");
+  if(sum("st")>=20)b.push("👟 Schrittzähler");
+  const cw=curWeek(),fw=s.ws[0];if(fw!=null&&cw-fw>=2){let all=true;for(let w=fw;w<=cw-1;w++)if(!(m[w]?.rel>0))all=false;if(all)b.push("📅 Immer eingetragen")}
+  return b;
+}
+
+// ---------- render ----------
+function header(){
+  $("gname").textContent=cfg.name||DEF.name;document.title=cfg.name||DEF.name;
+  const wd=pDate(cfg.start).toLocaleDateString("de-DE",{weekday:"long"});
+  $("gsub").textContent=`${pDate(cfg.start).toLocaleDateString("de-DE")} bis ${weekDate(cfg.weeks).toLocaleDateString("de-DE")} · ${cfg.weeks} Wochen · jeden ${wd} wiegen`;
+  const w=curWeek();
+  if(w<0){const d=Math.round((pDate(cfg.start)-today())/864e5);$("wk").innerHTML=`<small>Start in</small>${d} ${d===1?"Tag":"Tagen"}`}
+  else if(today()>weekDate(cfg.weeks))$("wk").innerHTML=`<small>Geschafft</small>Ende`;
+  else $("wk").innerHTML=`<small>Woche</small>${w} / ${cfg.weeks}`;
+  const g=+cfg.goal||30,l=Math.max(0,+lost||0);
+  $("goalNow").textContent=kgf(l);$("goalOf").textContent=kgf(g);
+  $("goalFill").style.width=Math.min(100,l/g*100)+"%";$("goalBar").setAttribute("aria-valuenow",Math.round(l/g*100));
+}
+function board(){
+  const win=winners(),lastWin=Object.keys(win).map(Number).sort((a,b)=>b-a)[0];
+  const rows=people.map((p,i)=>{const s=stats(p,win);return{p,s,b:badges(p,s),c:COLORS[i%COLORS.length],crown:lastWin&&win[lastWin].includes(p.id)}});
+  rows.sort((a,b)=>(sortBy==="pts"?b.s.pts-a.s.pts:0)||(a.s.total??99)-(b.s.total??99)||b.s.pts-a.s.pts||String(a.p.name).localeCompare(String(b.p.name)));
+  const cls=v=>v==null?"":v<0?"down":v>0?"up":"";
+  $("board").innerHTML=rows.length?rows.map((r,i)=>{
+    const kg=!r.p.hide&&r.s.last!=null&&r.s.m[r.s.last].kg?` · ${esc(kgf(r.s.m[r.s.last].kg))}`:"";
+    return `<tr class="${i===0&&(sortBy==="pts"?r.s.pts>0:r.s.total<0)?"top":""}"><td class="rank">${i+1}</td><td><b>${r.crown?"👑 ":""}${esc(r.p.name)}</b>${me&&r.p.id===me.id?" (du)":""}<span class="note">${kg}</span><div class="badges">${r.b.map(x=>`<span class="badge">${esc(x)}</span>`).join("")}</div></td><td class="n ${cls(r.s.week)}">${r.s.week==null?"–":pct(r.s.week)}</td><td class="n ${cls(r.s.total)}">${r.s.total==null?"–":pct(r.s.total)}</td><td class="n"><b>${r.s.pts}</b></td></tr>`}).join("")
+    :`<tr><td colspan="5">Noch niemand dabei. Mach den Anfang!</td></tr>`;
+  const withT=rows.filter(r=>r.s.total!=null),avg=withT.length?withT.reduce((a,r)=>a+r.s.total,0)/withT.length:null;
+  const wn=lastWin?rows.filter(r=>win[lastWin].includes(r.p.id)).map(r=>r.p.name).join(", "):"";
+  $("big").innerHTML=`<div><b>${rows.length}</b><span>dabei</span></div><div><b>${avg==null?"–":esc(pct(avg))}</b><span>Gruppe im Schnitt</span></div><div><b>${wn?"👑 "+esc(wn):"–"}</b><span>${lastWin?"Wochensieger Woche "+lastWin:"noch kein Wochensieger"}</span></div>`;
+  const cw=curWeek();
+  const miss=cw>=0?rows.filter(r=>!(r.s.m[cw]?.rel>0)).map(r=>r.p.name):[];
+  $("missing").textContent=cw>=0&&rows.length?(miss.length?`Für ${cw===0?"den Start":"Woche "+cw} fehlt noch: ${miss.join(", ")}`:`Alle haben für ${cw===0?"den Start":"Woche "+cw} eingetragen.`):"";
+  $("ptsNote").textContent="Punkte je Eintrag: "+KINDS.map(([,l,, k])=>`${l} ${sg(+cfg[k]||0)}`).join(", ")+`, Wochensieg ${sg(+cfg.pwin||0)}.`;
+  chart(rows);
+  if(me){const r=rows.find(r=>r.p.id===me.id);$("myBadges").innerHTML=r?r.b.map(x=>`<span class="badge">${esc(x)}</span>`).join(""):""}
+  $("plist").innerHTML=people.map(p=>`<div><span>${esc(p.name)}</span><span><button type="button" class="ghost" data-reset="${esc(p.id)}">PIN neu</button> <button type="button" class="ghost" data-remove="${esc(p.id)}">Entfernen</button></span></div>`).join("")||`<p class="note">Noch niemand.</p>`;
+}
+function chart(rows){
+  const svg=$("chart"),W=svg.clientWidth||600,H=300,L=46,R=12,T=12,B=28;
+  const pts=rows.map(r=>({r,ws:r.s.ws.map(w=>[w,(r.s.m[w].rel-1)*100])})).filter(x=>x.ws.length);
+  let lo=-2,hi=1;pts.forEach(x=>x.ws.forEach(([,v])=>{lo=Math.min(lo,v);hi=Math.max(hi,v)}));lo=Math.floor(lo);hi=Math.ceil(hi);
+  const X=w=>L+(W-L-R)*w/cfg.weeks,Y=v=>T+(H-T-B)*(hi-v)/(hi-lo);
+  const step=Math.max(1,Math.ceil((hi-lo)/6));let g="";
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity="${v===0?.5:.12}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="currentColor">${v>0?"+":""}${v} %</text>`;
+  const ev=W<480?Math.ceil(cfg.weeks/6):Math.ceil(cfg.weeks/13);
+  for(let w=0;w<=cfg.weeks;w+=ev)g+=`<text x="${X(w)}" y="${H-8}" text-anchor="middle" font-size="12" fill="currentColor">W${w}</text>`;
+  pts.forEach(x=>{g+=`<polyline fill="none" stroke="${x.r.c}" stroke-width="3" stroke-linejoin="round" points="${x.ws.map(([w,v])=>X(w)+","+Y(v)).join(" ")}"/>`+x.ws.map(([w,v])=>`<circle cx="${X(w)}" cy="${Y(v)}" r="4" fill="${x.r.c}"><title>${esc(x.r.p.name)}, Woche ${w}: ${esc(pct(v))}</title></circle>`).join("")});
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+  $("legend").innerHTML=rows.map(r=>`<span><i style="background:${r.c}"></i>${esc(r.p.name)}</span>`).join("");
+}
+function renderPosts(){
+  $("posts").innerHTML=posts.map(p=>{
+    const r=p.reactions||{};
+    return `<article class="post"><header><b>${esc(p.name)}</b><span>${esc(new Date(p.at).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}${me&&p.person===me.id?` <button type="button" class="link" data-del="${esc(p.id)}">löschen</button>`:""}</span></header><p>${esc(p.body)}</p><div class="reacts">${EMOJIS.map(e=>{const n=Array.isArray(r[e])?r[e]:[];return `<button type="button" data-post="${esc(p.id)}" data-emo="${e}" class="${me&&n.includes(me.name)?"on":""}" title="${esc(n.join(", "))}" aria-label="${e} ${n.length}">${e}${n.length?" "+n.length:""}</button>`}).join("")}</div></article>`}).join("")||`<p class="note">Noch keine Nachrichten.</p>`;
+}
+function meView(){
+  const full=people.length>=(+cfg.maxp||10);
+  $("seats").textContent=full?"":`Noch ${(+cfg.maxp||10)-people.length} von ${+cfg.maxp||10} Plätzen frei.`;
+  if(full&&!me){$("tLogin").click();$("tJoin").disabled=true}else $("tJoin").disabled=false;
+  $("auth").classList.toggle("hide",!!me);$("entry").classList.toggle("hide",!me);
+  $("postForm").classList.toggle("hide",!me);$("postHint").classList.toggle("hide",!!me);
+  const cw=curWeek();
+  const p=me&&people.find(x=>x.id===me.id);
+  const need=me&&cw>=0&&today()<=weekDate(cfg.weeks)&&!(me.kg&&me.kg[cw]!=null);
+  $("remind").classList.toggle("hide",!need);
+  if(need)$("remindText").textContent=`${me.name}, du hast ${cw===0?"dein Startgewicht":"für Woche "+cw+" ("+fmtD(weekDate(cw))+")"} noch nicht eingetragen.`;
+  if(!me)return;
+  $("meName").textContent=me.name;$("eHide").checked=!!me.hide;
+  const sel=$("eWeek"),prev=sel.value,mx=Math.min(cfg.weeks,Math.max(0,cw));
+  const fw=Math.min(mx,...Object.keys(me.kg||{}).map(Number).filter(Number.isFinite),mx);
+  const opts=[];for(let w=mx;w>=fw;w--)opts.push(`<option value="${w}">${w===0?"Start":"Woche "+w} · ${fmtD(weekDate(w))}</option>`);
+  const html=opts.join("");if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html;sel.value=prev!==""&&+prev<=mx&&+prev>=fw?prev:String(mx);draft={}}
+  $("weekHint").textContent=+sel.value<mx?"Du trägst für eine vergangene Woche nach.":`Gewicht vom Wiegetag (${fmtD(weekDate(+sel.value))}). Vergessen? Einfach später nachtragen.`;
+  for(const el of document.querySelectorAll(".wdName"))el.textContent=pDate(cfg.start).toLocaleDateString("de-DE",{weekday:"long"});
+  if(!$("dDay").value)$("dDay").value=isoLocal(new Date());
+  const w=sel.value,e=p?ent(p)[w]||{}:{};
+  if(draft.w!==w){draft={w};for(const[k]of KINDS)draft[k]=+e[k]||0;if(document.activeElement!==$("eKg"))$("eKg").value=me.kg?.[w]??""}
+  const ch=KINDS.map(([k,l,h,pk,max])=>`<div><b>${l}</b><small>${h} · ${sg(+cfg[pk]||0)} je ${k==="s"?"Einheit":"Tag"}</small></div><div class="ctl"><button type="button" data-k="${k}" data-d="-1" aria-label="${l} weniger">−</button><output id="c_${k}">${draft[k]}</output><button type="button" data-k="${k}" data-d="1" data-max="${max}" aria-label="${l} mehr">+</button></div>`).join("");
+  if($("cnt").dataset.h!==ch+w){$("cnt").innerHTML=ch;$("cnt").dataset.h=ch+w}
+  const kg=me.kg||{},ks=Object.keys(kg).map(Number).sort((a,b)=>a-b),k0=kg[ks[0]];
+  const items=ks.map(x=>({d:weekDate(x),h:`<div><span>${x===0?"Start":"Woche "+x}${x===ks[0]&&x>0?" (dein Start)":""}</span><b>${esc(kgf(kg[x]))}${x!==ks[0]&&k0?" · "+esc(pct((kg[x]/k0-1)*100)):""}</b></div>`}));
+  for(const[d,v]of Object.entries(me.daily||{}))items.push({d:pDate(d),h:`<div style="opacity:.75"><span>${esc(fmtD(pDate(d)))} · zwischendurch</span><span>${esc(kgf(v))}</span></div>`});
+  items.sort((a,b)=>b.d-a.d||(a.h.includes("zwischendurch")?1:-1));
+  $("hist").innerHTML=items.slice(0,40).map(i=>i.h).join("");
+}
+function renderAll(){header();board();renderPosts();meView()}
+
+// ---------- data ----------
+let loading=false;
+async function load(){
+  if(loading)return;loading=true;
+  try{const d=await rpc("wl_board");cfg={...DEF,...(d.settings||{})};people=d.people||[];posts=d.posts||[];lost=d.lost||0;status("");
+    if(document.activeElement?.closest?.("#setForm")==null)fillSettings();
+    renderAll()}
+  catch(e){status("Die Gruppendaten konnten nicht geladen werden ("+e.message+"). Bitte später nochmal versuchen.")}
+  finally{loading=false}
+}
+function fillSettings(){const f={sName:"name",sStart:"start",sWeeks:"weeks",sGoal:"goal",sPs:"ps",sPwa:"pwa",sPst:"pst",sPn:"pn",sPc:"pc",sPwin:"pwin"};for(const id in f)$(id).value=cfg[f[id]];$("adminHint").textContent=cfg.hasAdmin?"Nur mit Admin-PIN.":"Noch keine Admin-PIN festgelegt. Die PIN, die du beim ersten Speichern eingibst, wird zur Admin-PIN."}
+async function restore(){const a=store.get();if(!a)return;try{me=await rpc("wl_me",{p_name:a.name,p_pin:a.pin});auth=a}catch{store.set(null)}}
+
+// ---------- events ----------
+const num=v=>{const n=parseFloat(String(v).replace(",","."));return n>=30&&n<=300?Math.round(n*10)/10:null};
+function busy(btn,msg,t){$(btn).disabled=!!t;if(msg!=null)$(msg).textContent=t?"Speichere …":""}
+$("tJoin").onclick=()=>{$("tJoin").ariaPressed="true";$("tLogin").ariaPressed="false";$("joinForm").classList.remove("hide");$("loginForm").classList.add("hide")};
+$("tLogin").onclick=()=>{$("tLogin").ariaPressed="true";$("tJoin").ariaPressed="false";$("loginForm").classList.remove("hide");$("joinForm").classList.add("hide")};
+$("joinForm").addEventListener("submit",async e=>{e.preventDefault();
+  const name=$("jName").value.trim(),pin=$("jPin").value.trim(),kg=num($("jKg").value);
+  if(!/^\d{4,8}$/.test(pin)){$("jMsg").textContent="Die PIN muss aus 4 bis 8 Ziffern bestehen.";return}
+  if(!kg){$("jMsg").textContent="Bitte ein Startgewicht zwischen 30 und 300 kg angeben.";return}
+  busy("jBtn","jMsg",1);
+  try{me=await rpc("wl_join",{p_name:name,p_pin:pin,p_kg:kg,p_hide:$("jHide").checked});auth={name:me.name,pin};store.set(auth);$("joinForm").reset();$("jMsg").textContent="";await load()}
+  catch(err){$("jMsg").textContent=err.message}finally{$("jBtn").disabled=false}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();
+  const name=$("lName").value.trim(),pin=$("lPin").value.trim();busy("lBtn","lMsg",1);
+  try{me=await rpc("wl_me",{p_name:name,p_pin:pin});auth={name:me.name,pin};store.set(auth);$("loginForm").reset();$("lMsg").textContent="";renderAll()}
+  catch(err){$("lMsg").textContent=err.message}finally{$("lBtn").disabled=false}});
+$("logout").onclick=()=>{me=null;auth=null;store.set(null);renderAll()};
+$("cnt").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k,max=KINDS.find(x=>x[0]===k)[4];draft[k]=Math.max(0,Math.min(max,(draft[k]||0)+ +b.dataset.d));$("c_"+k).textContent=draft[k]});
+$("eWeek").addEventListener("change",()=>{draft={};$("eKg").value=me?.kg?.[$("eWeek").value]??"";meView()});
+$("entryForm").addEventListener("submit",async e=>{e.preventDefault();
+  const raw=$("eKg").value.trim(),kg=num(raw),w=+$("eWeek").value;
+  if(raw&&!kg){$("eMsg").textContent="Bitte ein Gewicht zwischen 30 und 300 kg angeben.";return}
+  busy("eBtn","eMsg",1);
+  try{me=await rpc("wl_save",{p_name:auth.name,p_pin:auth.pin,p_week:w,p_kg:kg,p_s:draft.s,p_n:draft.n,p_c:draft.c,p_wa:draft.wa,p_st:draft.st});
+    await load();$("eMsg").textContent=`Gespeichert für ${w===0?"den Start":"Woche "+w}.`}
+  catch(err){$("eMsg").textContent=err.message}finally{$("eBtn").disabled=false}});
+$("dailyForm").addEventListener("submit",async e=>{e.preventDefault();
+  const day=$("dDay").value,raw=$("dKg").value.trim(),kg=num(raw);
+  if(!day){$("dMsg").textContent="Bitte ein Datum wählen.";return}
+  if(raw&&!kg){$("dMsg").textContent="Bitte ein Gewicht zwischen 30 und 300 kg angeben.";return}
+  busy("dBtn","dMsg",1);
+  try{me=await rpc("wl_daily_save",{p_name:auth.name,p_pin:auth.pin,p_day:day,p_kg:kg});$("dKg").value="";$("dMsg").textContent=kg?"Zwischenwert gespeichert.":"Zwischenwert gelöscht.";meView()}
+  catch(err){$("dMsg").textContent=err.message}finally{$("dBtn").disabled=false}});
+$("eHide").addEventListener("change",async()=>{try{me=await rpc("wl_set_hide",{p_name:auth.name,p_pin:auth.pin,p_hide:$("eHide").checked});await load()}catch(err){$("eMsg").textContent=err.message}});
+$("postForm").addEventListener("submit",async e=>{e.preventDefault();const body=$("pBody").value.trim();if(!body)return;busy("pBtn","pMsg",1);
+  try{await rpc("wl_post",{p_name:auth.name,p_pin:auth.pin,p_body:body});$("pBody").value="";$("pMsg").textContent="";await load()}catch(err){$("pMsg").textContent=err.message}finally{$("pBtn").disabled=false}});
+$("posts").addEventListener("click",async e=>{
+  const r=e.target.closest("button[data-emo]"),d=e.target.closest("button[data-del]");
+  if(r){if(!me){$("postHint").textContent="Zum Reagieren bitte anmelden.";return}r.disabled=true;try{await rpc("wl_react",{p_name:auth.name,p_pin:auth.pin,p_post:+r.dataset.post,p_emoji:r.dataset.emo});await load()}catch(err){status(err.message)}finally{r.disabled=false}}
+  if(d){d.disabled=true;try{await rpc("wl_delete_post",{p_name:auth.name,p_pin:auth.pin,p_post:+d.dataset.del});await load()}catch(err){status(err.message)}}
+});
+$("byPct").onclick=()=>{sortBy="pct";$("byPct").ariaPressed="true";$("byPts").ariaPressed="false";board()};
+$("byPts").onclick=()=>{sortBy="pts";$("byPts").ariaPressed="true";$("byPct").ariaPressed="false";board()};
+$("setForm").addEventListener("submit",async e=>{e.preventDefault();const n=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:null};
+  try{await rpc("wl_admin_settings",{p_admin_pin:$("aPin").value.trim(),p_group:$("sName").value,p_start:$("sStart").value||null,p_weeks:n("sWeeks"),p_ps:n("sPs"),p_pn:n("sPn"),p_pc:n("sPc"),p_pwa:n("sPwa"),p_pst:n("sPst"),p_pwin:n("sPwin"),p_goal:n("sGoal")});
+    $("sMsg").textContent="Gespeichert.";document.activeElement?.blur();await load()}catch(err){$("sMsg").textContent=err.message}});
+let armed=null;
+$("plist").addEventListener("click",async e=>{
+  const rs=e.target.closest("[data-reset]"),rm=e.target.closest("[data-remove]"),pin=$("aPin").value.trim();
+  if(!pin){$("aMsg").textContent="Bitte oben zuerst die Admin-PIN eingeben.";return}
+  if(rs){const np=String(Math.floor(1000+Math.random()*9000));try{await rpc("wl_admin_reset_pin",{p_admin_pin:pin,p_person:rs.dataset.reset,p_new_pin:np});$("aMsg").textContent=`Neue PIN für ${people.find(p=>p.id===rs.dataset.reset)?.name}: ${np}`}catch(err){$("aMsg").textContent=err.message}}
+  if(rm){const id=rm.dataset.remove,nm=people.find(p=>p.id===id)?.name;
+    if(armed!==id){armed=id;rm.textContent="Wirklich entfernen?";$("aMsg").textContent=`Nochmal tippen, um ${nm} mit allen Einträgen zu löschen.`;return}
+    armed=null;try{await rpc("wl_admin_remove",{p_admin_pin:pin,p_person:id});$("aMsg").textContent=`${nm} wurde entfernt.`;await load()}catch(err){$("aMsg").textContent=err.message}}
+});
+const ro=new ResizeObserver(()=>board());ro.observe($("chart"));
+
+header();
+if(!CFG.url||!CFG.key){status("Die App ist noch nicht mit der Datenbank verbunden. Bitte in config.js die Supabase-Adresse und den Schlüssel eintragen.");$("board").innerHTML=`<tr><td colspan="5">Noch keine Datenbank verbunden.</td></tr>`}
+else{restore().then(load);setInterval(()=>{if(!document.hidden)load()},30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
+}
+</script>
+</body>
+</html>
