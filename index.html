@@ -118,6 +118,27 @@ details summary{cursor:pointer;font-weight:600;font-size:19px;min-height:44px;di
 .mygoal .gbar i{display:block;height:100%;border-radius:99px;background:repeating-linear-gradient(-45deg,var(--coral) 0 12px,#ff8a8a 12px 24px);transition:width 1s cubic-bezier(.3,1.4,.5,1)}
 .mygoal .ends{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mut);margin-top:4px}
 #goalForm{margin-top:6px}#goalForm button{margin:0}
+.dayscore{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.dayscore div{border:3px solid var(--ink);border-radius:18px;padding:8px 12px;background:var(--sun);color:#2b1d4e}
+.dayscore div+div{background:var(--mint)}
+.dayscore b{display:block;font-family:Fredoka,sans-serif;font-size:30px;line-height:1.1}
+.dayscore span{font-size:13px;font-weight:700}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:6px 0 4px}
+.strip button{margin:0;padding:4px 0;min-height:56px;border-radius:12px;font-size:13px;box-shadow:2px 2px 0 var(--ink);background:var(--card);color:var(--ink);display:grid;line-height:1.2}
+.strip button b{font-size:17px}
+.strip button.plus{background:light-dark(#d9fbe9,#1f4a39)}.strip button.minus{background:light-dark(#ffe0e4,#4a2430)}
+.strip button[aria-current=true]{outline:3px solid var(--coral);outline-offset:1px}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.toggles button{margin:0;background:var(--card);color:var(--ink);font-size:15px;padding:8px 10px;text-align:start;line-height:1.25}
+.toggles button small{display:block;font-family:Nunito,sans-serif;font-size:12px;font-weight:700;color:var(--mut)}
+.toggles button[aria-pressed=true]{background:var(--mint);color:#2b1d4e}
+.toggles button.neg[aria-pressed=true]{background:#ff9fab;color:#2b1d4e}
+.toggles button[aria-pressed=true] small{color:#2b1d4e}
+.daypts{font-family:Fredoka,sans-serif;font-size:20px;font-weight:600;margin:12px 0 0}
+.big div:nth-child(4){background:var(--lilac)}
+.rewards{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.rewards li{border:2px solid var(--ink);border-radius:14px;padding:6px 12px;background:var(--card)}
+.nextr{margin:4px 0 8px;font-weight:700}
 .hide{display:none!important}
 .status{padding:12px 18px;background:var(--lilac);color:#2b1d4e;font-weight:800}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}
@@ -189,7 +210,6 @@ details summary{cursor:pointer;font-weight:600;font-size:19px;min-height:44px;di
           <div><label for="eKg">Gewicht (kg)</label><input type="number" id="eKg" step="0.1" min="30" max="300" inputmode="decimal"></div>
         </div>
         <p class="note" id="weekHint"></p>
-        <div class="cnt" id="cnt"></div>
         <button type="submit" id="eBtn">Speichern</button><p class="msg" id="eMsg"></p>
       </form>
       <div class="hist" id="hist"></div>
@@ -205,6 +225,21 @@ details summary{cursor:pointer;font-weight:600;font-size:19px;min-height:44px;di
       <label class="chk"><input type="checkbox" id="eHide"> Mein Gewicht in kg nur mir zeigen</label>
       <p class="note">Deine kg sehen nur du und, falls du das Häkchen weglässt, die anderen. Prozente und Punkte sehen alle.</p>
       <button type="button" class="link" id="logout">Abmelden</button>
+    </div>
+    <div class="box hide" id="dayBox">
+      <h2>⭐ Tagespunkte</h2>
+      <p class="note">Freiwillig: Trag ein, was du an einem Tag gemacht hast. Die Punkte kommen automatisch auf deinen Punktestand.</p>
+      <div class="dayscore"><div><b id="ptsTotal">0</b><span>dein Punktestand</span></div><div><b id="ptsWeek">0</b><span>diese Woche</span></div></div>
+      <p class="nextr" id="nextReward"></p>
+      <div class="strip" id="strip" aria-label="Die letzten 7 Tage"></div>
+      <form id="dayForm">
+        <label for="tDay">Tag</label><input type="date" id="tDay">
+        <div class="cnt"><div><b>🏃 Sport</b><small>Einheiten ab 30 Minuten · <span id="psLbl"></span> je Einheit</small></div><div class="ctl"><button type="button" id="tSm" data-d="-1" aria-label="Sport weniger">−</button><output id="tS">0</output><button type="button" id="tSp" data-d="1" aria-label="Sport mehr">+</button></div></div>
+        <div class="toggles" id="toggles"></div>
+        <p class="daypts" id="dayPts"></p>
+        <button type="submit" id="tBtn">Tag speichern</button><p class="msg" id="tMsg"></p>
+      </form>
+      <p class="note hide" id="dayWait"></p>
     </div>
   </section>
   <section id="sSide">
@@ -239,6 +274,9 @@ details summary{cursor:pointer;font-weight:600;font-size:19px;min-height:44px;di
           <div><label for="sPc">Punkte Cheat-Day</label><input type="number" id="sPc"></div>
           <div><label for="sPwin">Punkte Wochensieg</label><input type="number" id="sPwin"></div>
         </div>
+        <label for="sR25">🎁 Belohnung ab 25 Punkten (optional)</label><input type="text" id="sR25" maxlength="120" placeholder="z. B. Smoothie ausgegeben">
+        <label for="sR50">🎉 Belohnung ab 50 Punkten (optional)</label><input type="text" id="sR50" maxlength="120">
+        <label for="sR100">🏅 Belohnung ab 100 Punkten (optional)</label><input type="text" id="sR100" maxlength="120">
         <button type="submit" class="ghost">Einstellungen speichern</button><p class="msg" id="sMsg"></p>
       </form>
       <h3>Teilnehmer</h3>
@@ -257,6 +295,8 @@ details summary{cursor:pointer;font-weight:600;font-size:19px;min-height:44px;di
     <div class="legend" id="legend"></div>
     <p class="note">Prozent = (aktuelles Gewicht ÷ Startgewicht − 1) × 100. „Woche“ vergleicht mit dem Eintrag der Vorwoche. 👑 = Wochensieger (größter prozentualer Verlust zur Vorwoche).</p>
     <p class="note" id="ptsNote"></p>
+    <h3 style="margin:18px 0 6px">🎁 Belohnungen</h3>
+    <ul class="rewards" id="rewards"></ul>
   </section>
 </div></main>
 <script src="config.js"></script>
@@ -292,7 +332,12 @@ async function rpc(fn,args={}){
 }
 
 // ---------- calculations ----------
-function ent(p){const m={};for(const e of p.entries||[])m[e.w]=e;return m}
+function ent(p){const m={};for(const e of p.entries||[])m[e.w]={...e};
+  for(const d of p.days||[]){const e=m[d.w]||(m[d.w]={w:d.w});for(const k of["s","wa","st","n","c"])e[k]=(+e[k]||0)+(+d[k]||0)}return m}
+const rawEnt=(p,w)=>(p?.entries||[]).find(e=>e.w==w)||{};
+const TOG=[["wa","💧 Wasserziel","2 Liter oder mehr","pwa"],["st","👟 Schrittziel","10.000 Schritte","pst"],["n","🍫 Genascht","Süßes, Chips & Co.","pn"],["c","🍕 Cheat-Day","alles erlaubt","pc"]];
+let tday={s:0,wa:false,st:false,n:false,c:false},tdayKey=null;
+const dayPts=d=>(+d.s||0)*(+cfg.ps||0)+TOG.reduce((a,[k,,,pk])=>a+(d[k]?(+cfg[pk]||0):0),0);
 function winners(){ // week -> [ids]
   const res={};
   for(let w=1;w<=cfg.weeks;w++){
@@ -310,9 +355,21 @@ function stats(p,win){
   const wins=Object.values(win).filter(a=>a.includes(p.id)).length;pts+=wins*(+cfg.pwin||0);
   return{m,ws,last,total,week,pts,wins};
 }
+const wkPts=e=>KINDS.reduce((a,[k,, ,pk])=>a+(+e?.[k]||0)*(+cfg[pk]||0),0);
+const LEVELS=[[25,"🎁","r25"],[50,"🎉","r50"],[100,"🏅","r100"]];
+let KINGS={};
+function kings(){ // week -> {ids, pts}
+  const res={},cw=curWeek();
+  for(let w=0;w<=Math.min(cw,cfg.weeks);w++){let best=0,ids=[];
+    for(const p of people){const v=wkPts(ent(p)[w]);if(v>best){best=v;ids=[p.id]}else if(v>0&&v===best)ids.push(p.id)}
+    if(ids.length)res[w]={ids,pts:best}}
+  return res;
+}
 function badges(p,s){
   const b=[],m=s.m,sum=k=>Object.values(m).reduce((a,e)=>a+(+e[k]||0),0);
   if(s.wins)b.push(`👑 ${s.wins}× Wochensieger`);
+  const kc=Object.values(KINGS).filter(k=>k.ids.includes(p.id)).length;if(kc)b.push(`⭐ ${kc}× Punkte-König`);
+  const lv=LEVELS.filter(([n])=>s.pts>=n).at(-1);if(lv)b.push(`${lv[1]} ${lv[0]} Punkte`);
   const t=s.total;if(t!=null){if(t<=-10)b.push("🏆 −10 %");else if(t<=-5)b.push("🥇 −5 %");else if(t<=-3)b.push("🥈 −3 %");else if(t<=-1)b.push("🌱 −1 %")}
   let run=0,best=0;for(let w=1;w<=cfg.weeks;w++){if(m[w]&&!(+m[w].c)){run++;best=Math.max(best,run)}else run=0}
   if(best>=4)b.push(`🛡️ ${best} Wochen ohne Cheat-Day`);
@@ -338,20 +395,22 @@ function header(){
 }
 function board(){
   const win=winners(),lastWin=Object.keys(win).map(Number).sort((a,b)=>b-a)[0];
+  KINGS=kings();const kw=Object.keys(KINGS).map(Number).sort((a,b)=>b-a)[0],kNow=kw!=null?KINGS[kw]:null;
   const rows=people.map((p,i)=>{const s=stats(p,win);return{p,s,b:badges(p,s),c:COLORS[i%COLORS.length],crown:lastWin&&win[lastWin].includes(p.id)}});
   rows.sort((a,b)=>(sortBy==="pts"?b.s.pts-a.s.pts:0)||(a.s.total??99)-(b.s.total??99)||b.s.pts-a.s.pts||String(a.p.name).localeCompare(String(b.p.name)));
   const cls=v=>v==null?"":v<0?"down":v>0?"up":"";
   $("board").innerHTML=rows.length?rows.map((r,i)=>{
     const kg=!r.p.hide&&r.s.last!=null&&r.s.m[r.s.last].kg?` · ${esc(kgf(r.s.m[r.s.last].kg))}`:"";
-    return `<tr class="${i===0&&(sortBy==="pts"?r.s.pts>0:r.s.total<0)?"top":""}"><td class="rank">${(r.s.total!=null||r.s.pts>0)&&["🥇","🥈","🥉"][i]||i+1}</td><td><b>${r.crown?"👑 ":""}${esc(r.p.name)}</b>${me&&r.p.id===me.id?" (du)":""}<span class="note">${kg}</span><div class="badges">${r.b.map(x=>`<span class="badge">${esc(x)}</span>`).join("")}</div></td><td class="n ${cls(r.s.week)}">${r.s.week==null?"–":pct(r.s.week)}</td><td class="n ${cls(r.s.total)}">${r.s.total==null?"–":pct(r.s.total)}</td><td class="n"><b>${r.s.pts}</b></td></tr>`}).join("")
+    return `<tr class="${i===0&&(sortBy==="pts"?r.s.pts>0:r.s.total<0)?"top":""}"><td class="rank">${(r.s.total!=null||r.s.pts>0)&&["🥇","🥈","🥉"][i]||i+1}</td><td><b>${r.crown?"👑 ":""}${kNow&&kNow.ids.includes(r.p.id)?"⭐ ":""}${esc(r.p.name)}</b>${me&&r.p.id===me.id?" (du)":""}<span class="note">${kg}</span><div class="badges">${r.b.map(x=>`<span class="badge">${esc(x)}</span>`).join("")}</div></td><td class="n ${cls(r.s.week)}">${r.s.week==null?"–":pct(r.s.week)}</td><td class="n ${cls(r.s.total)}">${r.s.total==null?"–":pct(r.s.total)}</td><td class="n"><b>${r.s.pts}</b></td></tr>`}).join("")
     :`<tr><td colspan="5">Noch niemand dabei. Mach den Anfang!</td></tr>`;
   const withT=rows.filter(r=>r.s.total!=null),avg=withT.length?withT.reduce((a,r)=>a+r.s.total,0)/withT.length:null;
   const wn=lastWin?rows.filter(r=>win[lastWin].includes(r.p.id)).map(r=>r.p.name).join(", "):"";
-  $("big").innerHTML=`<div><b>${rows.length}</b><span>dabei</span></div><div><b>${avg==null?"–":esc(pct(avg))}</b><span>Gruppe im Schnitt</span></div><div><b>${wn?"👑 "+esc(wn):"–"}</b><span>${lastWin?"Wochensieger Woche "+lastWin:"noch kein Wochensieger"}</span></div>`;
+  $("big").innerHTML=`<div><b>${rows.length}</b><span>dabei</span></div><div><b>${avg==null?"–":esc(pct(avg))}</b><span>Gruppe im Schnitt</span></div><div><b>${wn?"👑 "+esc(wn):"–"}</b><span>${lastWin?"Wochensieger Woche "+lastWin:"noch kein Wochensieger"}</span></div><div><b>${kNow?"⭐ "+esc(rows.filter(r=>kNow.ids.includes(r.p.id)).map(r=>r.p.name).join(", ")):"–"}</b><span>${kNow?`Punkte-König Woche ${kw} (${kNow.pts} Punkte)`:"noch kein Punkte-König"}</span></div>`;
   const cw=curWeek();
   const miss=cw>=0?rows.filter(r=>!(r.s.m[cw]?.rel>0)).map(r=>r.p.name):[];
   $("missing").textContent=cw>=0&&rows.length?(miss.length?`Für ${cw===0?"den Start":"Woche "+cw} fehlt noch: ${miss.join(", ")}`:`Alle haben für ${cw===0?"den Start":"Woche "+cw} eingetragen.`):"";
-  $("ptsNote").textContent="Punkte je Eintrag: "+KINDS.map(([,l,, k])=>`${l} ${sg(+cfg[k]||0)}`).join(", ")+`, Wochensieg ${sg(+cfg.pwin||0)}.`;
+  $("ptsNote").textContent="Punkte je Eintrag: "+KINDS.map(([,l,, k])=>`${l} ${sg(+cfg[k]||0)}`).join(", ")+`, Wochensieg ${sg(+cfg.pwin||0)}. ⭐ = Punkte-König (meiste Punkte der Woche).`;
+  $("rewards").innerHTML=LEVELS.map(([n,e,k])=>`<li><b>${e} ${n} Punkte</b>${cfg[k]?": "+esc(cfg[k]):""}</li>`).join("");
   chart(rows);
   if(me){const r=rows.find(r=>r.p.id===me.id);$("myBadges").innerHTML=r?r.b.map(x=>`<span class="badge">${esc(x)}</span>`).join(""):""}
   $("plist").innerHTML=people.map(p=>`<div><span>${esc(p.name)}</span><span><button type="button" class="ghost" data-reset="${esc(p.id)}">PIN neu</button> <button type="button" class="ghost" data-remove="${esc(p.id)}">Entfernen</button></span></div>`).join("")||`<p class="note">Noch niemand.</p>`;
@@ -378,7 +437,7 @@ function meView(){
   const full=people.length>=(+cfg.maxp||10);
   $("seats").textContent=full?"":`Noch ${(+cfg.maxp||10)-people.length} von ${+cfg.maxp||10} Plätzen frei.`;
   if(full&&!me){$("tLogin").click();$("tJoin").disabled=true}else $("tJoin").disabled=false;
-  $("auth").classList.toggle("hide",!!me);$("entry").classList.toggle("hide",!me);
+  $("auth").classList.toggle("hide",!!me);$("dayBox").classList.toggle("hide",!me);$("entry").classList.toggle("hide",!me);
   $("postForm").classList.toggle("hide",!me);$("postHint").classList.toggle("hide",!!me);
   const cw=curWeek();
   const p=me&&people.find(x=>x.id===me.id);
@@ -396,9 +455,8 @@ function meView(){
   for(const el of document.querySelectorAll(".wdName"))el.textContent=pDate(cfg.start).toLocaleDateString("de-DE",{weekday:"long"});
   if(!$("dDay").value)$("dDay").value=isoLocal(new Date());
   const w=sel.value,e=p?ent(p)[w]||{}:{};
-  if(draft.w!==w){draft={w};for(const[k]of KINDS)draft[k]=+e[k]||0;if(document.activeElement!==$("eKg"))$("eKg").value=me.kg?.[w]??""}
-  const ch=KINDS.map(([k,l,h,pk,max])=>`<div><b>${l}</b><small>${h} · ${sg(+cfg[pk]||0)} je ${k==="s"?"Einheit":"Tag"}</small></div><div class="ctl"><button type="button" data-k="${k}" data-d="-1" aria-label="${l} weniger">−</button><output id="c_${k}">${draft[k]}</output><button type="button" data-k="${k}" data-d="1" data-max="${max}" aria-label="${l} mehr">+</button></div>`).join("");
-  if($("cnt").dataset.h!==ch+w){$("cnt").innerHTML=ch;$("cnt").dataset.h=ch+w}
+  if(draft.w!==w){draft={w};if(document.activeElement!==$("eKg"))$("eKg").value=me.kg?.[w]??""}
+  dayView(p);
   const kg=me.kg||{},ks=Object.keys(kg).map(Number).sort((a,b)=>a-b),k0=kg[ks[0]];
   const items=ks.map(x=>({d:weekDate(x),h:`<div><span>${x===0?"Start":"Woche "+x}${x===ks[0]&&x>0?" (dein Start)":""}</span><b>${esc(kgf(kg[x]))}${x!==ks[0]&&k0?" · "+esc(pct((kg[x]/k0-1)*100)):""}</b></div>`}));
   for(const[d,v]of Object.entries(me.daily||{}))items.push({d:pDate(d),h:`<div style="opacity:.75"><span>${esc(fmtD(pDate(d)))} · zwischendurch</span><span>${esc(kgf(v))}</span></div>`});
@@ -429,7 +487,7 @@ async function load(){
   catch(e){status("Die Gruppendaten konnten nicht geladen werden ("+e.message+"). Bitte später nochmal versuchen.")}
   finally{loading=false}
 }
-function fillSettings(){const f={sName:"name",sStart:"start",sWeeks:"weeks",sGoal:"goal",sPs:"ps",sPwa:"pwa",sPst:"pst",sPn:"pn",sPc:"pc",sPwin:"pwin"};for(const id in f)$(id).value=cfg[f[id]];$("adminHint").textContent=cfg.hasAdmin?"Nur mit Admin-PIN.":"Noch keine Admin-PIN festgelegt. Die PIN, die du beim ersten Speichern eingibst, wird zur Admin-PIN."}
+function fillSettings(){const f={sName:"name",sStart:"start",sWeeks:"weeks",sGoal:"goal",sPs:"ps",sPwa:"pwa",sPst:"pst",sPn:"pn",sPc:"pc",sPwin:"pwin",sR25:"r25",sR50:"r50",sR100:"r100"};for(const id in f)$(id).value=cfg[f[id]]??"";$("adminHint").textContent=cfg.hasAdmin?"Nur mit Admin-PIN.":"Noch keine Admin-PIN festgelegt. Die PIN, die du beim ersten Speichern eingibst, wird zur Admin-PIN."}
 async function restore(){const a=store.get();if(!a)return;try{me=await rpc("wl_me",{p_name:a.name,p_pin:a.pin});auth=a}catch{store.set(null)}}
 
 // ---------- events ----------
@@ -455,13 +513,46 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();
   try{me=await rpc("wl_me",{p_name:name,p_pin:pin});auth={name:me.name,pin};store.set(auth);$("loginForm").reset();$("lMsg").textContent="";renderAll()}
   catch(err){$("lMsg").textContent=err.message}finally{$("lBtn").disabled=false}});
 $("logout").onclick=()=>{me=null;auth=null;store.set(null);renderAll()};
-$("cnt").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k,max=KINDS.find(x=>x[0]===k)[4];draft[k]=Math.max(0,Math.min(max,(draft[k]||0)+ +b.dataset.d));$("c_"+k).textContent=draft[k]});
+function loadDay(){const d=$("tDay").value;tdayKey=d;const v=me?.days?.[d]||{};tday={s:+v.s||0,wa:!!v.wa,st:!!v.st,n:!!v.n,c:!!v.c}}
+function dayControls(){
+  $("tS").textContent=tday.s;
+  $("toggles").innerHTML=TOG.map(([k,l,h,pk])=>`<button type="button" data-t="${k}" class="${(+cfg[pk]||0)<0?"neg":""}" aria-pressed="${tday[k]?"true":"false"}">${l}<small>${h} · ${sg(+cfg[pk]||0)}</small></button>`).join("");
+  const v=dayPts(tday);$("dayPts").textContent=`Punkte an diesem Tag: ${sg(v)||"0"}`;
+}
+function dayView(p){
+  $("dayBox").classList.toggle("hide",!me);if(!me)return;
+  const st=pDate(cfg.start),end=weekDate(cfg.weeks),t=today(),last=t<end?t:end,before=t<st;
+  $("dayForm").classList.toggle("hide",before);$("dayWait").classList.toggle("hide",!before);
+  $("dayWait").textContent=`Punkte sammeln geht ab dem Start am ${st.toLocaleDateString("de-DE")}.`;
+  $("psLbl").textContent=sg(+cfg.ps||0);
+  const s=p?stats(p,winners()):null;$("ptsTotal").textContent=s?s.pts:0;
+  {const tot=s?s.pts:0,nx=LEVELS.find(([n])=>tot<n);
+   $("nextReward").textContent=nx?`${nx[1]} Noch ${nx[0]-tot} Punkte bis ${nx[0]}${cfg[nx[2]]?": "+cfg[nx[2]]:""}`:"🏅 Alle Belohnungen erreicht!"}
+  const cw=Math.max(0,curWeek()),e=s?.m?.[cw]||{};$("ptsWeek").textContent=sg(KINDS.reduce((a,[k,, ,pk])=>a+(+e[k]||0)*(+cfg[pk]||0),0))||"0";
+  if(before)return;
+  $("tDay").min=isoLocal(st);$("tDay").max=isoLocal(last);
+  if(!$("tDay").value||$("tDay").value>isoLocal(last)||$("tDay").value<isoLocal(st))$("tDay").value=isoLocal(last);
+  if(tdayKey!==$("tDay").value)loadDay();
+  const days=[];for(let i=6;i>=0;i--){const d=new Date(last);d.setDate(d.getDate()-i);if(d>=st)days.push(d)}
+  $("strip").innerHTML=days.map(d=>{const k=isoLocal(d),v=me.days?.[k],pt=v?dayPts(v):null;return `<button type="button" data-day="${k}" class="${pt>0?"plus":pt<0?"minus":""}" aria-current="${k===$("tDay").value}"><span>${d.toLocaleDateString("de-DE",{weekday:"short"})}</span><b>${pt==null?"·":sg(pt)||"0"}</b></button>`}).join("");
+  dayControls();
+}
+$("tDay").addEventListener("change",()=>{loadDay();meView()});
+$("strip").addEventListener("click",e=>{const b=e.target.closest("button[data-day]");if(!b)return;$("tDay").value=b.dataset.day;loadDay();$("tMsg").textContent="";meView()});
+$("tSm").onclick=()=>{tday.s=Math.max(0,tday.s-1);dayControls()};
+$("tSp").onclick=()=>{tday.s=Math.min(5,tday.s+1);dayControls()};
+$("toggles").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;tday[b.dataset.t]=!tday[b.dataset.t];dayControls()});
+$("dayForm").addEventListener("submit",async e=>{e.preventDefault();const d=$("tDay").value;if(!d)return;
+  busy("tBtn","tMsg",1);
+  try{me=await rpc("wl_day_save",{p_name:auth.name,p_pin:auth.pin,p_day:d,p_s:tday.s,p_wa:tday.wa,p_st:tday.st,p_n:tday.n,p_c:tday.c});
+    await load();const v=dayPts(tday);$("tMsg").textContent=`Gespeichert: ${sg(v)||"0"} Punkte für ${pDate(d).toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit"})}`;if(v>0)confetti()}
+  catch(err){$("tMsg").textContent=err.message}finally{$("tBtn").disabled=false}});
 $("eWeek").addEventListener("change",()=>{draft={};$("eKg").value=me?.kg?.[$("eWeek").value]??"";meView()});
 $("entryForm").addEventListener("submit",async e=>{e.preventDefault();
   const raw=$("eKg").value.trim(),kg=num(raw),w=+$("eWeek").value;
   if(raw&&!kg){$("eMsg").textContent="Bitte ein Gewicht zwischen 30 und 300 kg angeben.";return}
   busy("eBtn","eMsg",1);
-  try{me=await rpc("wl_save",{p_name:auth.name,p_pin:auth.pin,p_week:w,p_kg:kg,p_s:draft.s,p_n:draft.n,p_c:draft.c,p_wa:draft.wa,p_st:draft.st});
+  try{me=await rpc("wl_save",{p_name:auth.name,p_pin:auth.pin,p_week:w,p_kg:kg,...(r=>({p_s:+r.s||0,p_n:+r.n||0,p_c:+r.c||0,p_wa:+r.wa||0,p_st:+r.st||0}))(rawEnt(people.find(x=>x.id===me.id),w))});
     await load();$("eMsg").textContent=`Gespeichert für ${w===0?"den Start":"Woche "+w}. Weiter so! 🎉`;confetti()}
   catch(err){$("eMsg").textContent=err.message}finally{$("eBtn").disabled=false}});
 $("dailyForm").addEventListener("submit",async e=>{e.preventDefault();
@@ -489,6 +580,7 @@ $("byPct").onclick=()=>{sortBy="pct";$("byPct").ariaPressed="true";$("byPts").ar
 $("byPts").onclick=()=>{sortBy="pts";$("byPts").ariaPressed="true";$("byPct").ariaPressed="false";board()};
 $("setForm").addEventListener("submit",async e=>{e.preventDefault();const n=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:null};
   try{await rpc("wl_admin_settings",{p_admin_pin:$("aPin").value.trim(),p_group:$("sName").value,p_start:$("sStart").value||null,p_weeks:n("sWeeks"),p_ps:n("sPs"),p_pn:n("sPn"),p_pc:n("sPc"),p_pwa:n("sPwa"),p_pst:n("sPst"),p_pwin:n("sPwin"),p_goal:n("sGoal")});
+    await rpc("wl_admin_rewards",{p_admin_pin:$("aPin").value.trim(),p_r25:$("sR25").value,p_r50:$("sR50").value,p_r100:$("sR100").value});
     $("sMsg").textContent="Gespeichert.";document.activeElement?.blur();await load()}catch(err){$("sMsg").textContent=err.message}});
 let armed=null;
 $("plist").addEventListener("click",async e=>{
